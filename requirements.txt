@@ -1,0 +1,18 @@
+# 小红书 AI 助手依赖包
+
+# Web 框架
+Flask>=2.3.2
+Flask-CORS>=4.0.0
+
+# 浏览器自动化
+playwright>=1.40.0
+
+# 智谱 GLM API
+zhipuai>=2.0.1
+
+# 工具库
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# 异步支持
+nest-asyncio>=1.5.8

@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小红书 AI 助手</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <h1>🍠 小红书 AI 助手</h1>
+            <p>自动搜索 AI 相关内容，智能总结，一键互动</p>
+        </div>
+
+        <!-- 状态栏 -->
+        <div class="status-bar">
+            <div class="status-card">
+                <div class="icon" id="loginIcon">🔒</div>
+                <div class="info">
+                    <h3>登录状态</h3>
+                    <p id="loginStatus">检查中...</p>
+                </div>
+            </div>
+            <div class="status-card">
+                <div class="icon success">📊</div>
+                <div class="info">
+                    <h3>今日操作</h3>
+                    <p id="todayActions">0 次</p>
+                </div>
+            </div>
+            <div class="status-card">
+                <div class="icon warning">📝</div>
+                <div class="info">
+                    <h3>待处理笔记</h3>
+                    <p id="pendingNotes">0 篇</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主布局 -->
+        <div class="main-layout">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <!-- 登录卡片 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>🔐 账号管理</h2>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-primary btn-block" id="loginBtn" onclick="handleLogin()">
+                            登录小红书
+                        </button>
+                        <button class="btn btn-info btn-block" style="margin-top: 8px;" onclick="checkLoginStatus()">
+                            🔍 检查登录态
+                        </button>
+                        <button class="btn btn-secondary btn-block" style="margin-top: 8px;" onclick="handleLogout()">
+                            退出登录
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 关键词配置 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>🔍 搜索关键词</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="tags" id="keywordTags"></div>
+                        <div class="form-group">
+                            <input type="text" id="newKeyword" placeholder="输入新关键词，回车添加" onkeypress="handleAddKeyword(event)">
+                        </div>
+                        <button class="btn btn-primary btn-block" onclick="searchAllKeywords()">
+                            🔍 搜索全部关键词
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 筛选条件 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>⚙️ 筛选条件</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>最小点赞数</label>
+                                <input type="number" id="minLikes" value="100" onchange="updateFilter()">
+                            </div>
+                            <div class="form-group">
+                                <label>最大点赞数</label>
+                                <input type="number" id="maxLikes" value="10000" onchange="updateFilter()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GLM 配置 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>🤖 GLM API 配置</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>API Key</label>
+                            <input type="password" id="glmApiKey" placeholder="输入智谱 GLM API Key">
+                        </div>
+                        <button class="btn btn-secondary btn-block" onclick="saveApiKey()">
+                            保存 API Key
+                        </button>
+                        <div class="setting-item" style="margin-top: 12px;">
+                            <div>
+                                <div class="label">搜索后自动生成总结</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="autoSummarize" checked onchange="updateAutoSummarize()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 自动操作配置 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>🎯 自动操作</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="setting-item">
+                            <div>
+                                <div class="label">自动点赞</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="autoLike" checked onchange="updateAutoActions()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <div>
+                                <div class="label">自动收藏</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="autoCollect" checked onchange="updateAutoActions()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="setting-item">
+                            <div>
+                                <div class="label">自动评论</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="autoComment" checked onchange="updateAutoActions()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <button class="btn btn-success btn-block" style="margin-top: 16px;" onclick="autoInteract()">
+                            🚀 开始自动互动
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 今日统计 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📈 今日统计</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="stats-grid">
+                            <div class="stat-item">
+                                <div class="value" id="statLikes">0</div>
+                                <div class="label">点赞</div>
+                                <div class="limit" id="limitLikes">/ 30</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="value" id="statCollects">0</div>
+                                <div class="label">收藏</div>
+                                <div class="limit" id="limitCollects">/ 20</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="value" id="statComments">0</div>
+                                <div class="label">评论</div>
+                                <div class="limit" id="limitComments">/ 10</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="main-content">
+                <!-- 搜索结果 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📋 搜索结果</h2>
+                        <button class="btn btn-secondary btn-sm" onclick="clearResults()">清空结果</button>
+                    </div>
+                    <div class="card-body">
+                        <div id="notesList" class="notes-list">
+                            <div class="empty-state">
+                                <div class="icon">📭</div>
+                                <p>暂无搜索结果，请先搜索关键词</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API 基础路径
+        const API_BASE = '';
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfig();
+            checkLoginStatusSilent();
+            loadResults();
+            loadStats();
+        });
+
+        // 显示提示消息
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // 加载配置
+        async function loadConfig() {
+            try {
+                const res = await fetch(`${API_BASE}/api/config`);
+                const data = await res.json();
+                if (data.success) {
+                    const config = data.data;
+                    
+                    // 关键词
+                    renderKeywords(config.keywords || []);
+                    
+                    // 筛选条件
+                    if (config.filter) {
+                        document.getElementById('minLikes').value = config.filter.min_likes || 100;
+                        document.getElementById('maxLikes').value = config.filter.max_likes || 10000;
+                    }
+                    
+                    // 自动操作
+                    if (config.auto_actions) {
+                        document.getElementById('autoLike').checked = config.auto_actions.like !== false;
+                        document.getElementById('autoCollect').checked = config.auto_actions.collect !== false;
+                        document.getElementById('autoComment').checked = config.auto_actions.comment !== false;
+                    }
+                    
+                    // 自动生成总结
+                    document.getElementById('autoSummarize').checked = config.auto_summarize !== false;
+                    
+                    // API Key 状态
+                    if (config.glm_api_key_masked) {
+                        document.getElementById('glmApiKey').placeholder = config.glm_api_key_masked;
+                    }
+                }
+            } catch (e) {
+                console.error('加载配置失败:', e);
+            }
+        }
+
+        // 渲染关键词标签
+        function renderKeywords(keywords) {
+            const container = document.getElementById('keywordTags');
+            container.innerHTML = keywords.map(kw => `
+                <span class="tag">
+                    ${kw}
+                    <span class="remove" onclick="removeKeyword('${kw}')">×</span>
+                </span>
+            `).join('');
+        }
+
+        // 添加关键词
+        async function handleAddKeyword(event) {
+            if (event.key !== 'Enter') return;
+            
+            const input = document.getElementById('newKeyword');
+            const keyword = input.value.trim();
+            if (!keyword) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/config`);
+                const data = await res.json();
+                const keywords = data.data.keywords || [];
+                
+                if (!keywords.includes(keyword)) {
+                    keywords.push(keyword);
+                    await fetch(`${API_BASE}/api/config/keywords`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ keywords })
+                    });
+                    renderKeywords(keywords);
+                    showToast('关键词已添加');
+                }
+                
+                input.value = '';
+            } catch (e) {
+                showToast('添加失败', 'error');
+            }
+        }
+
+        // 删除关键词
+        async function removeKeyword(keyword) {
+            try {
+                const res = await fetch(`${API_BASE}/api/config`);
+                const data = await res.json();
+                const keywords = (data.data.keywords || []).filter(k => k !== keyword);
+                
+                await fetch(`${API_BASE}/api/config/keywords`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keywords })
+                });
+                
+                renderKeywords(keywords);
+                showToast('关键词已删除');
+            } catch (e) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // 更新筛选条件
+        async function updateFilter() {
+            const minLikes = parseInt(document.getElementById('minLikes').value) || 0;
+            const maxLikes = parseInt(document.getElementById('maxLikes').value) || 999999;
+            
+            try {
+                await fetch(`${API_BASE}/api/config/filter`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ min_likes: minLikes, max_likes: maxLikes })
+                });
+                showToast('筛选条件已更新');
+            } catch (e) {
+                showToast('更新失败', 'error');
+            }
+        }
+
+        // 保存 API Key
+        async function saveApiKey() {
+            const apiKey = document.getElementById('glmApiKey').value.trim();
+            if (!apiKey) {
+                showToast('请输入 API Key', 'warning');
+                return;
+            }
+            
+            try {
+                await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ glm_api_key: apiKey })
+                });
+                document.getElementById('glmApiKey').value = '';
+                document.getElementById('glmApiKey').placeholder = apiKey.slice(0, 4) + '****' + apiKey.slice(-4);
+                showToast('API Key 已保存');
+            } catch (e) {
+                showToast('保存失败', 'error');
+            }
+        }
+        
+        // 更新自动生成总结配置
+        async function updateAutoSummarize() {
+            const autoSummarize = document.getElementById('autoSummarize').checked;
+            
+            try {
+                await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ auto_summarize: autoSummarize })
+                });
+                showToast(autoSummarize ? '已开启自动生成总结' : '已关闭自动生成总结');
+            } catch (e) {
+                showToast('更新失败', 'error');
+            }
+        }
+
+        // 更新自动操作配置
+        async function updateAutoActions() {
+            const autoActions = {
+                like: document.getElementById('autoLike').checked,
+                collect: document.getElementById('autoCollect').checked,
+                comment: document.getElementById('autoComment').checked
+            };
+            
+            try {
+                await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ auto_actions: autoActions })
+                });
+            } catch (e) {
+                console.error('更新自动操作配置失败:', e);
+            }
+        }
+
+        // 检查登录状态（静默检查，页面加载时调用）
+        async function checkLoginStatusSilent() {
+            try {
+                const res = await fetch(`${API_BASE}/api/login/status`);
+                const data = await res.json();
+                updateLoginUI(data.data);
+            } catch (e) {
+                document.getElementById('loginStatus').textContent = '检查失败';
+            }
+        }
+        
+        // 检查登录状态（用户点击按钮时调用，会实际打开浏览器验证）
+        async function checkLoginStatus() {
+            showToast('正在检查登录状态...');
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/login/check`, { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.success) {
+                    updateLoginUI(data.data);
+                    if (data.data.is_logged_in) {
+                        showToast('✅ 登录状态有效');
+                    } else {
+                        showToast('❌ 登录已失效，请重新登录', 'warning');
+                    }
+                } else {
+                    showToast(data.message || '检查失败', 'error');
+                }
+            } catch (e) {
+                showToast('检查失败', 'error');
+            }
+        }
+        
+        // 更新登录状态 UI
+        function updateLoginUI(loginData) {
+            const statusEl = document.getElementById('loginStatus');
+            const iconEl = document.getElementById('loginIcon');
+            const btnEl = document.getElementById('loginBtn');
+            
+            if (loginData.is_logged_in) {
+                statusEl.textContent = '已登录';
+                iconEl.textContent = '✅';
+                iconEl.className = 'icon success';
+                btnEl.textContent = '已登录';
+                btnEl.disabled = true;
+            } else {
+                statusEl.textContent = loginData.message || '未登录';
+                iconEl.textContent = '🔒';
+                iconEl.className = 'icon warning';
+                btnEl.textContent = '登录小红书';
+                btnEl.disabled = false;
+            }
+        }
+
+        // 登录
+        async function handleLogin() {
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.textContent = '正在打开浏览器...';
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/login`, { method: 'POST' });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('登录成功');
+                    checkLoginStatus();
+                } else {
+                    showToast(data.message || '登录失败', 'error');
+                    btn.disabled = false;
+                    btn.textContent = '登录小红书';
+                }
+            } catch (e) {
+                showToast('登录失败', 'error');
+                btn.disabled = false;
+                btn.textContent = '登录小红书';
+            }
+        }
+
+        // 退出登录
+        async function handleLogout() {
+            try {
+                await fetch(`${API_BASE}/api/logout`, { method: 'POST' });
+                showToast('已退出登录');
+                checkLoginStatus();
+            } catch (e) {
+                showToast('退出失败', 'error');
+            }
+        }
+
+        // 搜索所有关键词
+        async function searchAllKeywords() {
+            showToast('开始搜索，请稍候...');
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/search/all`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ max_results: 10 })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast(`搜索完成，找到 ${data.data.total} 篇笔记`);
+                    loadResults();
+                } else {
+                    showToast(data.message || '搜索失败', 'error');
+                }
+            } catch (e) {
+                showToast('搜索失败', 'error');
+            }
+        }
+
+        // 加载搜索结果
+        async function loadResults() {
+            try {
+                const res = await fetch(`${API_BASE}/api/results`);
+                const data = await res.json();
+                
+                if (data.success) {
+                    renderNotes(data.data.results);
+                    document.getElementById('pendingNotes').textContent = 
+                        `${data.data.statistics.unprocessed || 0} 篇`;
+                }
+            } catch (e) {
+                console.error('加载结果失败:', e);
+            }
+        }
+
+        // 渲染笔记列表
+        function renderNotes(notes) {
+            const container = document.getElementById('notesList');
+            
+            if (!notes || notes.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <p>暂无搜索结果，请先搜索关键词</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 添加批量操作工具栏
+            let toolbarHtml = `
+                <div class="batch-toolbar" id="batchToolbar">
+                    <label class="select-all-label">
+                        <input type="checkbox" id="selectAllNotes" onchange="toggleSelectAll(this.checked)">
+                        <span>全选</span>
+                    </label>
+                    <span class="selected-count" id="selectedCount">已选择 0 篇</span>
+                    <button class="btn btn-sm btn-primary" id="batchInteractBtn" onclick="showBatchConfirm()" disabled>
+                        🚀 批量互动
+                    </button>
+                </div>
+            `;
+            
+            let notesHtml = notes.map(note => {
+                const interaction = note.interaction || {};
+                const isLiked = interaction.liked || false;
+                const isCollected = interaction.collected || false;
+                const isCommented = interaction.commented || false;
+                const fullyInteracted = isLiked && isCollected;
+                
+                // 互动状态标签
+                let statusTags = '';
+                if (isLiked) statusTags += '<span class="interaction-tag liked-tag">❤️ 已点赞</span>';
+                if (isCollected) statusTags += '<span class="interaction-tag collected-tag">⭐ 已收藏</span>';
+                if (isCommented) statusTags += '<span class="interaction-tag commented-tag">💬 已评论</span>';
+                
+                return `
+                <div class="note-item ${fullyInteracted ? 'note-interacted' : ''}" data-note-id="${note.id}">
+                    <div class="note-checkbox">
+                        <input type="checkbox" class="note-select" data-note-id="${note.id}" onchange="updateSelectedCount()">
+                    </div>
+                    ${note.cover ? `<img class="note-cover" src="${note.cover}" alt="" onclick="viewNoteDetail('${note.id}', '${note.keyword || ''}')" style="cursor:pointer;">` : ''}
+                    <div class="note-content">
+                        <div class="note-title" onclick="viewNoteDetail('${note.id}', '${note.keyword || ''}')" style="cursor:pointer; color:#ff2442;">
+                            ${note.title || '无标题'}
+                        </div>
+                        <div class="note-meta">
+                            <span>👤 ${note.author || '未知'}</span>
+                            <span>❤️ ${note.likes || 0}</span>
+                            <span>🏷️ ${note.keyword || ''}</span>
+                            ${note.processed ? '<span style="color:#52c41a;">✅ 已处理</span>' : ''}
+                        </div>
+                        ${statusTags ? `<div class="interaction-status">${statusTags}</div>` : ''}
+                        <div class="note-summary" id="summary-${note.id}">
+                            ${note.summary ? `<div class="summary-content">${note.summary}</div>` : '<span class="no-summary">点击生成总结或搜索时自动生成</span>'}
+                        </div>
+                        <div class="note-actions">
+                            <button class="btn btn-sm btn-info" onclick="viewNoteDetail('${note.id}', '${note.keyword || ''}')">
+                                👁️ 查看详情
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="summarizeNote('${note.id}', '${note.keyword || ''}')" id="summarize-btn-${note.id}">
+                                📝 生成总结
+                            </button>
+                            ${fullyInteracted ? 
+                                `<button class="btn btn-sm btn-secondary" disabled style="opacity:0.6;">✅ 已互动</button>` :
+                                `<button class="btn btn-sm btn-primary" onclick="interactNote('${note.id}', '${note.keyword || ''}')">🎯 互动</button>`
+                            }
+                            <button class="btn btn-sm btn-success" onclick="generateComment('${note.id}')">
+                                💬 生成评论
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+            
+            container.innerHTML = toolbarHtml + notesHtml;
+        }
+        
+        // 全选/取消全选
+        function toggleSelectAll(checked) {
+            const checkboxes = document.querySelectorAll('.note-select');
+            checkboxes.forEach(cb => cb.checked = checked);
+            updateSelectedCount();
+        }
+        
+        // 更新选中计数
+        function updateSelectedCount() {
+            const checked = document.querySelectorAll('.note-select:checked');
+            const count = checked.length;
+            document.getElementById('selectedCount').textContent = `已选择 ${count} 篇`;
+            document.getElementById('batchInteractBtn').disabled = count === 0;
+            
+            // 更新全选框状态
+            const allCheckboxes = document.querySelectorAll('.note-select');
+            const selectAllCheckbox = document.getElementById('selectAllNotes');
+            if (selectAllCheckbox) {
+                selectAllCheckbox.checked = count > 0 && count === allCheckboxes.length;
+                selectAllCheckbox.indeterminate = count > 0 && count < allCheckboxes.length;
+            }
+        }
+        
+        // 获取选中的笔记 ID
+        function getSelectedNoteIds() {
+            const checked = document.querySelectorAll('.note-select:checked');
+            return Array.from(checked).map(cb => cb.dataset.noteId);
+        }
+        
+        // 显示批量互动确认对话框
+        function showBatchConfirm() {
+            const noteIds = getSelectedNoteIds();
+            if (noteIds.length === 0) {
+                showToast('请先选择要互动的笔记', 'warning');
+                return;
+            }
+            
+            const autoLike = document.getElementById('autoLike').checked;
+            const autoCollect = document.getElementById('autoCollect').checked;
+            const autoComment = document.getElementById('autoComment').checked;
+            
+            let actionsText = [];
+            if (autoLike) actionsText.push('点赞');
+            if (autoCollect) actionsText.push('收藏');
+            if (autoComment) actionsText.push('评论(自动生成)');
+            
+            const confirmHtml = `
+                <div class="confirm-modal-overlay" id="confirmModal">
+                    <div class="confirm-modal">
+                        <div class="confirm-modal-header">
+                            <h3>确认批量互动</h3>
+                        </div>
+                        <div class="confirm-modal-body">
+                            <div class="confirm-info">
+                                <p><strong>选中笔记：</strong>${noteIds.length} 篇</p>
+                                <p><strong>执行操作：</strong>${actionsText.join('、') || '无'}</p>
+                                <p class="confirm-warning">⚠️ 将在搜索结果页点击卡片打开弹窗进行互动，模拟真实用户行为</p>
+                            </div>
+                        </div>
+                        <div class="confirm-modal-footer">
+                            <button class="btn btn-secondary" onclick="closeConfirmModal()">取消</button>
+                            <button class="btn btn-primary" onclick="executeBatchInteract()">确认开始</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', confirmHtml);
+        }
+        
+        // 关闭确认对话框
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirmModal');
+            if (modal) modal.remove();
+        }
+        
+        // 执行批量互动
+        async function executeBatchInteract() {
+            closeConfirmModal();
+            
+            const noteIds = getSelectedNoteIds();
+            const autoLike = document.getElementById('autoLike').checked;
+            const autoCollect = document.getElementById('autoCollect').checked;
+            const autoComment = document.getElementById('autoComment').checked;
+            
+            // 显示进度弹窗
+            showProgressModal('批量互动进度', [
+                { step: 'init', label: '初始化', status: 'running' },
+                { step: 'process', label: '处理笔记', status: 'pending' },
+                { step: 'complete', label: '完成', status: 'pending' }
+            ]);
+            
+            try {
+                updateProgressStep('init', 'running', '正在启动批量互动...');
+                
+                const res = await fetch(`${API_BASE}/api/search/batch-interact`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        note_ids: noteIds,
+                        actions: {
+                            like: autoLike,
+                            collect: autoCollect,
+                            comment: autoComment ? 'auto' : ''
+                        },
+                        delay_range: [5, 15]
+                    })
+                });
+                const data = await res.json();
+                
+                updateProgressStep('init', 'success', '初始化完成');
+                
+                if (data.success) {
+                    const result = data.data || {};
+                    const processed = result.processed || 0;
+                    const failed = result.failed || 0;
+                    
+                    updateProgressStep('process', 'success', `已处理 ${processed} 篇，失败 ${failed} 篇`);
+                    updateProgressStep('complete', 'success', '完成');
+                    showProgressComplete(`批量互动完成！成功 ${processed} 篇，失败 ${failed} 篇`);
+                    
+                    loadStats();
+                    loadResults();
+                } else {
+                    updateProgressStep('process', 'error', data.message || '处理失败');
+                    showProgressComplete(data.message || '批量互动失败', 'error');
+                }
+            } catch (e) {
+                showProgressComplete('批量互动失败: ' + e.message, 'error');
+            }
+        }
+
+        // 总结笔记
+        async function summarizeNote(noteId, keyword) {
+            const btn = document.getElementById(`summarize-btn-${noteId}`);
+            const summaryEl = document.getElementById(`summary-${noteId}`);
+            
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '⏳ 生成中...';
+            }
+            
+            showToast('正在通过搜索结果获取笔记并生成总结...');
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/note/${noteId}/summarize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keyword: keyword || '' })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('总结生成成功');
+                    // 直接更新总结内容，无需重新加载整个列表
+                    if (summaryEl && data.data.summary) {
+                        summaryEl.innerHTML = `<div class="summary-content">${data.data.summary}</div>`;
+                    }
+                    if (btn) {
+                        btn.textContent = '✅ 已总结';
+                    }
+                } else {
+                    showToast(data.message || '总结失败', 'error');
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = '📝 生成总结';
+                    }
+                }
+            } catch (e) {
+                showToast('总结失败', 'error');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '📝 生成总结';
+                }
+            }
+        }
+        
+        // 查看笔记详情（通过搜索结果点击卡片进入）
+        async function viewNoteDetail(noteId, keyword) {
+            showToast('正在通过搜索结果打开笔记...');
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/note/${noteId}/view`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keyword: keyword || '' })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showToast('已在浏览器中打开笔记');
+                } else {
+                    showToast(data.message || '打开失败', 'error');
+                }
+            } catch (e) {
+                showToast('打开失败', 'error');
+            }
+        }
+
+        // 生成评论
+        async function generateComment(noteId) {
+            showToast('正在生成评论...');
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/action/generate-comment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ note_id: noteId })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    const comment = data.data.comment;
+                    alert(`生成的评论：\n\n${comment}`);
+                } else {
+                    showToast(data.message || '生成失败', 'error');
+                }
+            } catch (e) {
+                showToast('生成失败', 'error');
+            }
+        }
+
+        // 互动笔记（使用弹窗模式）
+        async function interactNote(noteId, keyword) {
+            const autoLike = document.getElementById('autoLike').checked;
+            const autoCollect = document.getElementById('autoCollect').checked;
+            const autoComment = document.getElementById('autoComment').checked;
+            
+            // 显示进度弹窗
+            showProgressModal('互动进度', [
+                { step: 'click', label: '点击卡片', status: 'pending' },
+                { step: 'read', label: '模拟阅读', status: 'pending' },
+                { step: 'like', label: '点赞', status: autoLike ? 'pending' : 'skip' },
+                { step: 'collect', label: '收藏', status: autoCollect ? 'pending' : 'skip' },
+                { step: 'comment', label: '评论', status: autoComment ? 'pending' : 'skip' },
+                { step: 'close', label: '关闭弹窗', status: 'pending' }
+            ]);
+            
+            try {
+                updateProgressStep('click', 'running', '正在点击笔记卡片...');
+                
+                // 调用弹窗模式互动 API
+                const res = await fetch(`${API_BASE}/api/search/interact`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        note_id: noteId,
+                        keyword: keyword,  // 传递关键词
+                        actions: {
+                            like: autoLike,
+                            collect: autoCollect,
+                            comment: autoComment ? 'auto' : ''
+                        }
+                    })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    const result = data.data || {};
+                    
+                    // 更新各步骤状态
+                    if (result.click_success) {
+                        updateProgressStep('click', 'success', '卡片点击成功');
+                    } else {
+                        updateProgressStep('click', 'error', '卡片点击失败');
+                        showProgressComplete('互动失败：无法打开笔记', 'error');
+                        return;
+                    }
+                    
+                    updateProgressStep('read', 'success', '模拟阅读完成');
+                    
+                    if (autoLike) {
+                        if (result.already_liked) {
+                            updateProgressStep('like', 'success', '已点赞，无需操作');
+                        } else if (result.like_success) {
+                            updateProgressStep('like', 'success', '点赞成功 ✓');
+                        } else {
+                            updateProgressStep('like', 'error', '点赞失败');
+                        }
+                    }
+                    
+                    if (autoCollect) {
+                        if (result.already_collected) {
+                            updateProgressStep('collect', 'success', '已收藏，无需操作');
+                        } else if (result.collect_success) {
+                            updateProgressStep('collect', 'success', '收藏成功 ✓');
+                        } else {
+                            updateProgressStep('collect', 'error', '收藏失败');
+                        }
+                    }
+                    
+                    if (autoComment) {
+                        if (result.comment) {
+                            updateProgressStep('comment', 'success', '评论成功 ✓');
+                        } else {
+                            updateProgressStep('comment', 'error', '评论失败');
+                        }
+                    }
+                    
+                    if (result.close_success) {
+                        updateProgressStep('close', 'success', '弹窗已关闭');
+                    } else {
+                        updateProgressStep('close', 'warning', '弹窗关闭可能失败');
+                    }
+                    
+                    // 显示完成信息
+                    setTimeout(() => {
+                        const actions = [];
+                        if (autoLike) {
+                            if (result.already_liked) actions.push('已点赞');
+                            else if (result.like_success) actions.push('点赞成功');
+                        }
+                        if (autoCollect) {
+                            if (result.already_collected) actions.push('已收藏');
+                            else if (result.collect_success) actions.push('收藏成功');
+                        }
+                        if (autoComment && result.comment) actions.push('评论成功');
+                        showProgressComplete(`互动完成！${actions.join('、') || '无操作'}`);
+                    }, 500);
+                    
+                    loadStats();
+                    loadResults();
+                } else {
+                    updateProgressStep('click', 'error', data.message || '操作失败');
+                    showProgressComplete(data.message || '互动失败', 'error');
+                }
+            } catch (e) {
+                showProgressComplete('互动失败: ' + e.message, 'error');
+            }
+        }
+        
+        // 进度弹窗相关函数
+        let progressModal = null;
+        
+        function showProgressModal(title, steps) {
+            // 移除已有的弹窗
+            if (progressModal) {
+                progressModal.remove();
+            }
+            
+            const stepsHtml = steps.map(s => `
+                <div class="progress-step" data-step="${s.step}">
+                    <span class="step-icon">${getStepIcon(s.status)}</span>
+                    <span class="step-label">${s.label}</span>
+                    <span class="step-status">${getStepStatusText(s.status)}</span>
+                </div>
+            `).join('');
+            
+            progressModal = document.createElement('div');
+            progressModal.className = 'progress-modal-overlay';
+            progressModal.innerHTML = `
+                <div class="progress-modal">
+                    <div class="progress-modal-header">
+                        <h3>${title}</h3>
+                        <button class="modal-close" onclick="closeProgressModal()">&times;</button>
+                    </div>
+                    <div class="progress-modal-body">
+                        <div class="progress-steps">
+                            ${stepsHtml}
+                        </div>
+                        <div class="progress-result" style="display: none;"></div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(progressModal);
+        }
+        
+        function updateProgressStep(step, status, message) {
+            if (!progressModal) return;
+            
+            const stepEl = progressModal.querySelector(`[data-step="${step}"]`);
+            if (stepEl) {
+                stepEl.querySelector('.step-icon').innerHTML = getStepIcon(status);
+                stepEl.querySelector('.step-status').textContent = message || getStepStatusText(status);
+                stepEl.className = `progress-step status-${status}`;
+            }
+        }
+        
+        function showProgressComplete(message, type = 'success') {
+            if (!progressModal) return;
+            
+            const resultEl = progressModal.querySelector('.progress-result');
+            if (resultEl) {
+                resultEl.style.display = 'block';
+                resultEl.className = `progress-result ${type}`;
+                resultEl.innerHTML = `
+                    <span class="result-icon">${type === 'success' ? '✅' : '❌'}</span>
+                    <span class="result-text">${message}</span>
+                `;
+            }
+        }
+        
+        function closeProgressModal() {
+            if (progressModal) {
+                progressModal.remove();
+                progressModal = null;
+            }
+        }
+        
+        function getStepIcon(status) {
+            switch (status) {
+                case 'pending': return '⏳';
+                case 'running': return '🔄';
+                case 'success': return '✅';
+                case 'error': return '❌';
+                case 'skip': return '⏭️';
+                default: return '⏳';
+            }
+        }
+        
+        function getStepStatusText(status) {
+            switch (status) {
+                case 'pending': return '等待中';
+                case 'running': return '执行中...';
+                case 'success': return '成功';
+                case 'error': return '失败';
+                case 'skip': return '跳过';
+                default: return '';
+            }
+        }
+
+        // 自动互动
+        async function autoInteract() {
+            // 显示进度弹窗
+            showProgressModal('自动互动', [
+                { step: 'init', label: '初始化', status: 'running' },
+                { step: 'process', label: '处理笔记', status: 'pending' },
+                { step: 'complete', label: '完成', status: 'pending' }
+            ]);
+            
+            try {
+                updateProgressStep('init', 'running', '正在获取待处理笔记...');
+                
+                const res = await fetch(`${API_BASE}/api/action/auto`, { method: 'POST' });
+                const data = await res.json();
+                
+                updateProgressStep('init', 'success', '初始化完成');
+                
+                if (data.success) {
+                    const processed = data.data?.processed || 0;
+                    const results = data.data?.results || [];
+                    
+                    if (processed === 0) {
+                        updateProgressStep('process', 'skip', '没有待处理的笔记');
+                        updateProgressStep('complete', 'success', '完成');
+                        showProgressComplete('没有待处理的笔记');
+                    } else {
+                        // 显示处理结果
+                        let successCount = 0;
+                        let failCount = 0;
+                        
+                        results.forEach(r => {
+                            if (r.success) successCount++;
+                            else failCount++;
+                        });
+                        
+                        updateProgressStep('process', 'success', `已处理 ${processed} 篇笔记`);
+                        updateProgressStep('complete', 'success', `成功 ${successCount}，失败 ${failCount}`);
+                        showProgressComplete(`自动互动完成！处理了 ${processed} 篇笔记`);
+                    }
+                    
+                    loadStats();
+                    loadResults();
+                } else {
+                    updateProgressStep('process', 'error', data.message || '处理失败');
+                    showProgressComplete(data.message || '自动互动失败', 'error');
+                }
+            } catch (e) {
+                showProgressComplete('自动互动失败: ' + e.message, 'error');
+            }
+        }
+
+        // 清空结果
+        async function clearResults() {
+            try {
+                await fetch(`${API_BASE}/api/results/clear`, { method: 'POST' });
+                showToast('结果已清空');
+                loadResults();
+            } catch (e) {
+                showToast('清空失败', 'error');
+            }
+        }
+
+        // 加载统计
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/stats`);
+                const data = await res.json();
+                
+                if (data.success) {
+                    const stats = data.data;
+                    
+                    // 更新统计数字
+                    document.getElementById('statLikes').textContent = stats.daily.likes || 0;
+                    document.getElementById('statCollects').textContent = stats.daily.collects || 0;
+                    document.getElementById('statComments').textContent = stats.daily.comments || 0;
+                    
+                    // 更新限制
+                    document.getElementById('limitLikes').textContent = `/ ${stats.limits.like}`;
+                    document.getElementById('limitCollects').textContent = `/ ${stats.limits.collect}`;
+                    document.getElementById('limitComments').textContent = `/ ${stats.limits.comment}`;
+                    
+                    // 更新今日操作总数
+                    const total = (stats.daily.likes || 0) + (stats.daily.collects || 0) + (stats.daily.comments || 0);
+                    document.getElementById('todayActions').textContent = `${total} 次`;
+                }
+            } catch (e) {
+                console.error('加载统计失败:', e);
+            }
+        }
+    </script>
+</body>
+</html>
